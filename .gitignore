@@ -1,0 +1,16 @@
+node_modules
+dist
+out
+.env
+.env.local
+.env.*.local
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+
+# Android : la clé de signature reste chez WenakLabs, jamais dans le dépôt
+android/app/release
+*.keystore
+*.jks
+*.apk
+*.aab

@@ -1,0 +1,64 @@
+# Construit l'APK Android de test à chaque envoi sur main (et à la demande, onglet Actions).
+# L'APK se télécharge dans l'onglet Actions → dernière exécution → « Artifacts ».
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Adresse publique de l'API (pas un secret). Modifiable dans Settings → Secrets and variables → Actions → Variables.
+      VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://saocheck-api.onrender.com/api/v1' }}
+      VITE_SITE_URL: ${{ vars.VITE_SITE_URL || 'https://www.saocheck.org' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Dépendances
+        run: npm ci
+
+      - name: Vérifications
+        run: npm run lint
+
+      - name: Application web + projet Android
+        run: npm run android:sync
+
+      - name: APK de test (debug)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Renommer
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/saocheck-${VERSION}-debug.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: saocheck-apk
+          path: out/*.apk
+          retention-days: 30

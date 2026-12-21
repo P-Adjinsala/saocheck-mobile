@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SaoCheck</string>
+    <string name="title_activity_main">SaoCheck</string>
+    <string name="package_name">org.saocheck.app</string>
+    <string name="custom_url_scheme">org.saocheck.app</string>
+</resources>

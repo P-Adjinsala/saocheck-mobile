@@ -1,0 +1,441 @@
+@import "tailwindcss";
+/* Les textes des cours EMI (code repris du site) utilisent leurs propres classes Tailwind. */
+@source "../platform/data/courses";
+
+/*
+ * Mise en page inspirée de Modychat (en-têtes courbés, sélecteurs segmentés, listes, tuiles),
+ * avec la palette de SaoCheck : anthracite et gris, rouge #AF101A en accent.
+ */
+@theme {
+  --font-sans: "Poppins", system-ui, sans-serif;
+  --color-brand: #af101a;
+  --color-brand-dark: #8a0d15;
+  --color-brand-soft: #f6e7e8;
+  --color-ink: #1f2937;
+  --color-muted: #6b7280;
+  --color-page: #f2f2f3;
+  --color-coal: #2b2d31;
+  --color-coal-soft: #3a3c42;
+  --color-coal-deep: #1c1d21;
+  --color-header: #232428;
+  --color-tile-red: #af101a;
+  --color-tile-dark: #2b2d31;
+  --color-tile-gray: #6b7280;
+  --color-tile-rose: #d9434e;
+  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.06), 0 4px 14px rgba(17, 24, 39, 0.05);
+  --shadow-lift: 0 12px 26px rgba(17, 24, 39, 0.18);
+}
+
+:root {
+  color: var(--color-ink);
+  background: #e7e8eb;
+  -webkit-tap-highlight-color: transparent;
+  --top: calc(env(safe-area-inset-top) + 22px);
+  --bottom: env(safe-area-inset-bottom);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    /* Poppins dessine de grandes lettres : textes réduits d'environ 8 %, sans changer la mise en page. */
+    font-size-adjust: 0.505;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Cadre de l'application : plein écran sur téléphone, colonne centrée sur un grand écran. */
+  .app-frame {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+    overflow: hidden;
+    background: var(--color-page);
+  }
+
+  .screen-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .screen-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hscroll {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+  }
+  .hscroll::-webkit-scrollbar {
+    display: none;
+  }
+  .hscroll > * {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  /* En-tête bleu nuit, fixe pendant le défilement ; coin bas gauche arrondi (voir .sheet-curve). */
+  .dark-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: var(--top) 20px 22px;
+    border-radius: 0 0 0 40px;
+    color: #fff;
+    background:
+      radial-gradient(120% 110% at 100% 0%, rgba(175, 16, 26, 0.5) 0%, rgba(175, 16, 26, 0) 60%),
+      var(--color-header);
+  }
+
+  /* Raccord en S sous l'en-tête : le bleu descend à droite, le fond clair remonte en arrondi. */
+  .sheet-curve {
+    height: 40px;
+    background: var(--color-header);
+  }
+  .sheet-curve::after {
+    content: "";
+    display: block;
+    height: 100%;
+    border-top-right-radius: 40px;
+    background: var(--color-page);
+  }
+
+  /* Sélecteur segmenté (« Chats · Status · Calls ») dans l'en-tête bleu nuit. */
+  .segmented {
+    display: flex;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .segmented > * {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+  .segmented > [aria-selected="true"],
+  .segmented > [aria-current="page"],
+  .segmented > .active {
+    background: var(--color-brand);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(175, 16, 26, 0.4);
+  }
+  .segmented.scrolling {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .segmented.scrolling::-webkit-scrollbar {
+    display: none;
+  }
+  .segmented.scrolling > * {
+    flex: none;
+  }
+
+  /* Version claire, sur le fond lavande. */
+  .segmented-light {
+    display: flex;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 18px;
+    background: #e5e6ea;
+  }
+  .segmented-light > * {
+    flex: 1;
+    height: 38px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--color-muted);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .segmented-light > [aria-selected="true"] {
+    background: #fff;
+    color: var(--color-ink);
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(17, 24, 39, 0.08);
+  }
+
+  /* Tuile carrée de couleur (pièces jointes de Modychat). */
+  .tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    color: #fff;
+  }
+
+  /* Bouton flottant carré arrondi, en bas à droite. */
+  .fab {
+    position: absolute;
+    right: 20px;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    background: var(--color-brand);
+    color: #fff;
+    box-shadow: 0 12px 24px rgba(175, 16, 26, 0.4);
+  }
+
+  /* En-tête clair, fixe, avec un léger fondu sous lui. */
+  .light-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: var(--top) 20px 12px;
+    background: var(--color-page);
+  }
+  .light-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 14px;
+    pointer-events: none;
+    background: linear-gradient(var(--color-page), rgba(242, 242, 243, 0));
+  }
+
+  .glass {
+    background: transparent;
+    border: 0;
+    color: #fff;
+  }
+
+  .card {
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: var(--shadow-card);
+  }
+
+  .tap {
+    transition:
+      transform 0.16s ease,
+      box-shadow 0.2s ease,
+      background-color 0.2s ease,
+      opacity 0.2s ease;
+  }
+  .tap:active {
+    transform: scale(0.97);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 54px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 18px;
+    font-size: 15px;
+    font-weight: 600;
+    transition:
+      transform 0.16s ease,
+      background-color 0.2s ease,
+      opacity 0.2s ease;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    background: #e5e7eb;
+    color: #6b7280;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .btn-dark {
+    background: var(--color-coal);
+    color: #fff;
+    box-shadow: 0 10px 22px rgba(17, 24, 39, 0.25);
+  }
+  .btn-red {
+    background: var(--color-brand);
+    color: #fff;
+    box-shadow: 0 10px 22px rgba(175, 16, 26, 0.35);
+  }
+  .btn-soft {
+    background: #fff;
+    color: var(--color-ink);
+    box-shadow: var(--shadow-card);
+  }
+
+  .field {
+    display: block;
+    border-radius: 16px;
+    background: #fff;
+    padding: 10px 16px 12px;
+    box-shadow: 0 2px 10px rgba(17, 24, 39, 0.05);
+  }
+  .field:focus-within {
+    box-shadow:
+      inset 0 0 0 1.5px var(--color-brand),
+      0 0 0 4px rgba(175, 16, 26, 0.12);
+  }
+  .field > span {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+  .field:focus-within > span {
+    color: var(--color-brand);
+  }
+  .field input,
+  .field textarea {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    border: 0;
+    padding: 0;
+    outline: none;
+    background: transparent;
+    font: 400 15px/22px var(--font-sans);
+    color: var(--color-ink);
+    resize: none;
+  }
+
+  /* Texte riche des cours et des vérifications (HTML nettoyé par l'API). */
+  .rich {
+    font-size: 15px;
+    line-height: 24px;
+    color: #374151;
+  }
+  .rich > * + * {
+    margin-top: 12px;
+  }
+  .rich h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+  .rich ul {
+    list-style: disc;
+    padding-left: 20px;
+  }
+  .rich ol {
+    list-style: decimal;
+    padding-left: 20px;
+  }
+  .rich a {
+    color: var(--color-brand);
+    text-decoration: underline;
+  }
+  .rich img,
+  .rich iframe,
+  .rich video {
+    max-width: 100%;
+    border-radius: 16px;
+  }
+  .rich table {
+    display: block;
+    overflow-x: auto;
+    font-size: 13px;
+    border-collapse: collapse;
+  }
+  .rich th,
+  .rich td {
+    border: 1px solid #e5e7eb;
+    padding: 6px 8px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .rich blockquote {
+    border-left: 3px solid var(--color-brand);
+    padding-left: 12px;
+    color: #4b5563;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.anim-sheet {
+  animation: sheet-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.anim-fade {
+  animation: fade-in 0.25s ease;
+}
+.anim-rise {
+  animation: rise-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.anim-pop {
+  animation: pop-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
