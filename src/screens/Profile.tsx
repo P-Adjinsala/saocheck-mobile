@@ -89,6 +89,7 @@ export default function Profile() {
         <Row to="/a-propos" color="bg-coal" icon={<InfoIcon size={20} />} title="À propos de SaoCheck" text="Mission, valeurs, WenakLabs" />
         <Row to="/confidentialite" color="bg-coal" icon={<ShieldIcon size={20} />} title="Confidentialité" text="Ce qui reste sur votre téléphone" />
         <Row to="/contact" color="bg-coal" icon={<MailIcon size={20} />} title="Nous contacter" text="Rédaction, partenariats, erreurs" />
+        <Row to="/diagnostic" color="bg-coal" icon={<InfoIcon size={20} />} title="Diagnostic de connexion" text="Tester l'accès au serveur SaoCheck" />
 
         <div className="mt-3">
           <SectionLabel>Équipe</SectionLabel>
@@ -106,7 +107,7 @@ export default function Profile() {
           </button>
         )}
 
-        <p className="mt-5 text-center text-xs text-muted">SaoCheck · une initiative de WenakLabs · version 0.4</p>
+        <p className="mt-5 text-center text-xs text-muted">SaoCheck · une initiative de WenakLabs · version {__APP_VERSION__}</p>
       </div>
     </Screen>
   );
