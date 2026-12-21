@@ -34,8 +34,8 @@ jobs:
           java-version: 21
           cache: gradle
 
-      - uses: android-actions/setup-android@v3
-
+      # Le SDK Android est déjà installé sur les machines ubuntu de GitHub (ANDROID_HOME) :
+      # Gradle télécharge seul la plateforme et les build-tools manquants.
       - name: Dépendances
         run: npm ci
 
