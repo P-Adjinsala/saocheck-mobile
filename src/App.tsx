@@ -31,6 +31,7 @@ const ProfileEdit = lazy(() => import("./screens/ProfileEdit"));
 const About = lazy(() => import("./screens/About"));
 const Privacy = lazy(() => import("./screens/Privacy"));
 const Contact = lazy(() => import("./screens/Contact"));
+const Diagnostic = lazy(() => import("./screens/Diagnostic"));
 const Login = lazy(() => import("./screens/team/Login"));
 const ForgotPassword = lazy(() => import("./screens/team/ForgotPassword"));
 const Alerts = lazy(() => import("./screens/team/Alerts"));
@@ -106,6 +107,7 @@ export default function App() {
             <Route path="/a-propos" element={<About />} />
             <Route path="/confidentialite" element={<Privacy />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/diagnostic" element={<Diagnostic />} />
             <Route path="/equipe/connexion" element={<Login />} />
             <Route path="/equipe/mot-de-passe" element={<ForgotPassword />} />
             <Route path="/equipe/alertes" element={<TeamOnly><Alerts /></TeamOnly>} />
