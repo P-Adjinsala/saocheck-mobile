@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Capacitor } from "@capacitor/core";
 import { api, isApiError, onUnauthorized, tokenStore } from "../services/api";
+import { refreshStore } from "../services/session";
 import { clearApiCache } from "../services/useApiQuery";
 import type { User, UserRole } from "../types/user";
 import { useLanguage } from "./LanguageContext";
@@ -9,11 +11,16 @@ import { useLanguage } from "./LanguageContext";
  *
  * Au chargement, un jeton enregistré est vérifié auprès de l'API (/auth/me) avant d'ouvrir le tableau de bord.
  * Un jeton refusé plus tard (expiré, compte désactivé) déconnecte l'utilisateur automatiquement.
+ *
+ * Application mobile : « Rester connecté » ouvre une session longue (30 jours, renouvelée à chaque usage).
+ * Le jeton d'accès (1 heure) est renouvelé sans rien demander ; se déconnecter ferme la session côté serveur.
  */
 
 type AuthStatus = "checking" | "authenticated" | "anonymous";
 
-type LoginResponse = { access_token: string; token_type: string; user: User };
+type LoginResponse = { access_token: string; token_type: string; refresh_token?: string | null; user: User };
+
+const DEVICE = Capacitor.getPlatform() === "android" ? "Application Android" : "Application SaoCheck";
 
 type AuthContextValue = {
   status: AuthStatus;
@@ -32,7 +39,9 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const { setLanguage } = useLanguage();
-  const [status, setStatus] = useState<AuthStatus>(() => (tokenStore.get() ? "checking" : "anonymous"));
+  const [status, setStatus] = useState<AuthStatus>(() =>
+    tokenStore.get() || refreshStore.exists() ? "checking" : "anonymous",
+  );
 
   const signOut = useCallback(() => {
     tokenStore.clear();
@@ -41,7 +50,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus("anonymous");
   }, []);
 
-  // Jeton refusé par l'API pendant la session.
+  // Déconnexion demandée : la session longue est aussi fermée côté serveur (sans attendre sa réponse).
+  const logout = useCallback(() => {
+    void refreshStore.get().then((refreshToken) => {
+      if (refreshToken) api.post("/auth/logout", { refresh_token: refreshToken }).catch(() => undefined);
+      return refreshStore.clear();
+    });
+    signOut();
+  }, [signOut]);
+
+  // Jeton refusé par l'API pendant la session, même après tentative de renouvellement.
   useEffect(() => {
     onUnauthorized(signOut);
     return () => onUnauthorized(null);
@@ -60,15 +78,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         // Serveur injoignable : on garde le jeton pour réessayer plus tard, sans ouvrir l'accès.
-        if (!isApiError(error, 0)) tokenStore.clear();
+        if (!isApiError(error, 0)) {
+          tokenStore.clear();
+          void refreshStore.clear();
+        }
         setStatus("anonymous");
       });
     return () => controller.abort();
   }, [status]);
 
   const login = useCallback(async (email: string, password: string, remember: boolean) => {
-    const response = await api.post<LoginResponse>("/auth/login", { email: email.trim(), password });
-    tokenStore.set(response.access_token, remember);
+    const response = await api.post<LoginResponse>("/auth/login", {
+      email: email.trim(),
+      password,
+      ...(remember ? { remember: true, device: DEVICE } : {}),
+    });
+    if (response.refresh_token) {
+      // Session longue : le jeton d'accès ne dure qu'une heure et reste hors du stockage durable.
+      await refreshStore.set(response.refresh_token);
+      tokenStore.set(response.access_token, false);
+    } else {
+      await refreshStore.clear();
+      tokenStore.set(response.access_token, remember);
+    }
     clearApiCache();
     setUser(response.user);
     setStatus("authenticated");
@@ -84,8 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const hasRole = useCallback((...roles: UserRole[]) => user !== null && roles.includes(user.role), [user]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, login, register, logout: signOut, hasRole, setUser }),
-    [status, user, login, register, signOut, hasRole],
+    () => ({ status, user, login, register, logout, hasRole, setUser }),
+    [status, user, login, register, logout, hasRole],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

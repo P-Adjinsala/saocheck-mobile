@@ -187,6 +187,14 @@ Ce qui reste sur le téléphone, sans envoi : le texte vérifié, les métadonn�
 - **Compte de l'équipe** : les informations sont celles de la plateforme (`GET /auth/me`), relues à l'ouverture de l'application, à chaque retour dans l'application et à l'ouverture de l'écran ; les modifications repartent vers la plateforme (`PATCH /auth/me` : nom, fonction, organisation, téléphone, présentation, photo). L'e-mail et le rôle restent gérés par l'administration.
 - **Lecteur sans compte** : nom, e-mail et photo gardés sur le téléphone ; ils préremplissent l'envoi à la rédaction, le contact et les attestations.
 
+## Session de l'équipe
+
+- La connexion ouvre une **session longue** : 30 jours sans ouverture au plus, renouvelés à chaque usage, jusqu'à la déconnexion.
+- Le jeton de renouvellement est rangé dans le **stockage chiffré d'Android** (Keystore, `@capgo/capacitor-secure-storage`), jamais dans le stockage du navigateur. Le jeton d'accès (1 heure) n'est gardé que le temps de l'ouverture.
+- Un jeton d'accès refusé est renouvelé une fois (`POST /auth/refresh`), puis la requête est rejouée ; l'utilisateur ne voit rien.
+- Se déconnecter ferme la session côté serveur (`POST /auth/logout`). Un changement de mot de passe ou un compte désactivé ferment toutes les sessions.
+- Nécessite la plateforme avec la migration `0012_sessions_longues` ; avec une API plus ancienne, l'appli garde l'ancien fonctionnement (session d'une heure).
+
 ## Partage et hors ligne
 
 - **Menu « Partager » d'Android** (`@capgo/capacitor-share-target`, filtres dans `AndroidManifest.xml`) : un texte partagé depuis WhatsApp ou Facebook ouvre « Vérifier » prérempli ; un lien seul ouvre le mode Lien ; une image ouvre « Analyser une image ». Rien n'est envoyé sans action de la personne. Fonctionne dans l'application Android uniquement (`src/lib/incoming.ts`).
@@ -199,7 +207,6 @@ Ce qui reste sur le téléphone, sans envoi : le texte vérifié, les métadonn�
 | Recherche par le sens | Route `POST /public/check` côté serveur, pour remplacer le classement par mots communs fait sur le téléphone |
 | Lecture d'un lien | Titre et description de la page lus par le serveur (adresses privées refusées, délai et taille limités) |
 | Notifications | Firebase Cloud Messaging et routes `POST /devices`, `DELETE /devices/{id}` ; texte neutre sur l'écran verrouillé |
-| Session de l'équipe | Jeton dans le stockage sécurisé d'Android ; le jeton actuel expire au bout d'une heure (`ACCESS_TOKEN_EXPIRE_MINUTES`) |
 
 ---
 

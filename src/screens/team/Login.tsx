@@ -25,7 +25,7 @@ export default function Login() {
     setBusy(true);
     setError(null);
     try {
-      // Sur le téléphone de la personne, la session reste ouverte jusqu'à la déconnexion.
+      // Session longue : 30 jours sur ce téléphone, renouvelés à chaque usage, jusqu'à la déconnexion.
       await login(email, password, true);
       navigate("/equipe/alertes", { replace: true });
     } catch (err) {
@@ -65,7 +65,11 @@ export default function Login() {
       <button type="submit" disabled={!ready} className="btn btn-dark mt-auto w-full">
         {busy ? <Spinner /> : null} Se connecter
       </button>
-      <p className="mt-3 text-center text-xs text-muted">Les comptes sont créés par l'administrateur de SaoCheck.</p>
+      <p className="mt-3 text-center text-xs text-muted">
+        Vous restez connecté sur ce téléphone jusqu'à la déconnexion (30 jours sans ouverture au plus).
+        <br />
+        Les comptes sont créés par l'administrateur de SaoCheck.
+      </p>
     </form>
   );
 }

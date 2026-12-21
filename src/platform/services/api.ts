@@ -5,7 +5,11 @@
  *   sur le même domaine que le site (cas du déploiement derrière nginx et du proxy de développement).
  * - Le jeton de connexion est joint automatiquement aux requêtes.
  * - Toute réponse en erreur lève une ApiError avec le statut HTTP et le message renvoyé par l'API.
+ * - Session longue (application mobile) : un jeton d'accès refusé (401) est renouvelé une fois avec le jeton
+ *   de renouvellement du stockage sécurisé, puis la requête est rejouée.
  */
+
+import { refreshStore } from "./session";
 
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
 
@@ -67,6 +71,52 @@ export const tokenStore = {
     }
   },
 };
+
+// ---------------------------------------------------------------------------
+// Renouvellement de la session longue
+// ---------------------------------------------------------------------------
+
+type RefreshResponse = { access_token: string; refresh_token: string | null };
+
+let refreshing: Promise<string | null> | null = null;
+
+/**
+ * Obtient un nouveau jeton d'accès à partir du jeton de renouvellement.
+ * Un seul renouvellement à la fois : les requêtes refusées en même temps attendent le même résultat.
+ * Renvoie le nouveau jeton, ou null si la session est fermée (le jeton de renouvellement est alors effacé).
+ * Serveur injoignable : null, sans rien effacer (on réessaiera).
+ */
+export function refreshAccessToken(): Promise<string | null> {
+  if (!refreshing) {
+    refreshing = (async () => {
+      const refreshToken = await refreshStore.get();
+      if (!refreshToken) return null;
+      let response: Response;
+      try {
+        response = await fetch(`${BASE_URL}/auth/refresh`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ refresh_token: refreshToken }),
+        });
+      } catch {
+        return null;
+      }
+      if (!response.ok) {
+        if (response.status === 401) await refreshStore.clear();
+        return null;
+      }
+      const data = (await response.json()) as RefreshResponse;
+      tokenStore.set(data.access_token, false);
+      if (data.refresh_token) await refreshStore.set(data.refresh_token);
+      return data.access_token;
+    })().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
+
+const NO_REFRESH = /^\/auth\/(login|refresh|logout|register|password)/;
 
 // Appelé quand l'API refuse le jeton (expiré ou révoqué) : le contexte d'authentification déconnecte l'utilisateur.
 let unauthorizedHandler: (() => void) | null = null;
@@ -152,7 +202,13 @@ async function readBody(response: Response): Promise<unknown> {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  options: RequestOptions = {},
+  retried = false,
+): Promise<T> {
   const headers = new Headers({ Accept: "application/json" });
   const token = tokenStore.get();
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -176,6 +232,12 @@ async function request<T>(method: string, path: string, body?: unknown, options:
   } catch (error) {
     if (isAbortError(error)) throw error;
     throw new ApiError(0, null);
+  }
+
+  // Jeton d'accès expiré (ou absent au démarrage) : on renouvelle la session longue puis on rejoue une fois.
+  if (response.status === 401 && !retried && !NO_REFRESH.test(path) && refreshStore.exists()) {
+    const fresh = await refreshAccessToken();
+    if (fresh) return request<T>(method, path, body, options, true);
   }
 
   const data = await readBody(response);

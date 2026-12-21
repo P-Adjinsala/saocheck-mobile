@@ -1,5 +1,5 @@
 import type { User, UserRole, UserStatus } from "../types/user";
-import { api, tokenStore, toSearch, type QueryParams } from "./api";
+import { api, refreshAccessToken, tokenStore, toSearch, type QueryParams } from "./api";
 import type { Analysis } from "./ai";
 import { clearApiCache, useApiQuery } from "./useApiQuery";
 import { usePublicDashboard } from "../context/PublicDashboard";
@@ -40,8 +40,12 @@ async function mutate<T>(request: Promise<T>): Promise<T> {
 /** Télécharge un fichier protégé (le jeton est joint) et l'ouvre dans un nouvel onglet ou l'enregistre. */
 export async function downloadProtectedFile(path: string, filename: string) {
   const base = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
-  const token = tokenStore.get();
-  const response = await fetch(`${base}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  const get = (token: string | null) => fetch(`${base}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  let response = await get(tokenStore.get());
+  if (response.status === 401) {
+    const fresh = await refreshAccessToken();
+    if (fresh) response = await get(fresh);
+  }
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement("a");

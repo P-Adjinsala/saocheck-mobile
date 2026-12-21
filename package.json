@@ -1,7 +1,7 @@
 {
   "name": "saocheck-mobile",
   "private": true,
-  "version": "0.4.1",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,6 +17,7 @@
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/share": "^9.0.2",
+    "@capgo/capacitor-secure-storage": "^9.0.3",
     "@capgo/capacitor-share-target": "^9.0.0",
     "@fontsource/poppins": "^5.3.1",
     "exifr": "^7.1.3",
