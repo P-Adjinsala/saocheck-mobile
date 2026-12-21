@@ -134,7 +134,7 @@ Copiez `.env.example` en `.env` pour changer ces réglages, puis relancez `npm r
 | `VITE_API_BASE_URL` | Android : adresse complète de l'API, préfixe compris (`https://www.saocheck.org/api/v1`) ; vide en développement |
 | `VITE_SITE_URL` | Adresse du site pour les liens partagés (`https://www.saocheck.org`) |
 
-Pour l'application Android, l'API doit accepter l'origine `https://localhost` (variable `CORS_ORIGINS` du serveur).
+Pour l'application Android, rien à régler côté serveur : les appels passent par la couche réseau d'Android (`CapacitorHttp`), sans CORS.
 
 ## Android
 
@@ -146,7 +146,7 @@ Pour l'application Android, l'API doit accepter l'origine `https://localhost` (v
 2. En bas, section **Artifacts** : télécharger `saocheck-apk` (un zip qui contient `saocheck-<version>-debug.apk`).
 3. Envoyer l'APK sur le téléphone et l'ouvrir (autoriser l'installation depuis cette source).
 
-L'adresse de l'API vient de la variable de dépôt `VITE_API_BASE_URL` (*Settings › Secrets and variables › Actions › Variables*), par défaut `https://saocheck-api.onrender.com/api/v1`. Côté serveur, `CORS_ORIGINS` doit contenir `https://localhost`.
+L'adresse de l'API vient de la variable de dépôt `VITE_API_BASE_URL` (*Settings › Secrets and variables › Actions › Variables*), par défaut `https://saocheck-api.onrender.com/api/v1`. Rien à régler côté serveur : sur le téléphone, les appels passent par la couche réseau d'Android (`CapacitorHttp`), pas par le navigateur, donc sans CORS.
 
 ### Sur l'ordinateur
 
